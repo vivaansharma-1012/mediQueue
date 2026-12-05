@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediQueue - Digital Hospital Token & Queue System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-medical-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row justify-between items-center py-3 sm:h-16 gap-3">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-medical-600 text-white p-2 rounded-xl shadow-md shadow-medical-600/20">
+                        <i data-lucide="activity" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-xl tracking-tight text-slate-900">Medi<span class="text-medical-600">Queue</span></span>
+                        <span class="hidden md:inline-block ml-2 text-xs font-medium bg-medical-50 text-medical-700 px-2.5 py-0.5 rounded-full border border-medical-200">Zero-Line Clinic System</span>
+                    </div>
+                </div>
+
+                <!-- View Switcher Tabs -->
+                <nav class="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto justify-center">
+                    <button onclick="switchTab('patient')" id="tab-patient" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-medical-700 shadow-sm">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Get Token</span>
+                    </button>
+                    <button onclick="switchTab('display')" id="tab-display" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                        <i data-lucide="monitor" class="w-4 h-4"></i>
+                        <span>Live Screen</span>
+                        <span id="nav-queue-badge" class="bg-medical-600 text-white text-xs px-1.5 py-0.2 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchTab('doctor')" id="tab-doctor" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                        <i data-lucide="stethoscope" class="w-4 h-4"></i>
+                        <span>Doctor Desk</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Custom Toast Notification Box (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+        <!-- ========================================== -->
+        <!-- VIEW 1: PATIENT REGISTRATION & DIGITAL PASS -->
+        <!-- ========================================== -->
+        <section id="view-patient" class="view-section">
+            <div class="max-w-4xl mx-auto">
+                <!-- Hero Banner -->
+                <div class="text-center mb-8">
+                    <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Skip the Irregular Lines.</h1>
+                    <p class="mt-2 text-slate-600 text-sm sm:text-base max-w-xl mx-auto">Upload your photo, tell us your symptoms, and receive an instant digital token code. Relax until your code appears on the screen.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    <!-- Registration Form Card -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                        <h2 class="text-lg font-bold text-slate-900 mb-5 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-full bg-medical-100 text-medical-700 flex items-center justify-center text-sm font-bold">1</span>
+                            Patient Details & Photo
+                        </h2>
+
+                        <form id="patient-form" class="space-y-5">
+                            <!-- Photo Upload Area -->
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">Patient Photo (For Doctor Verification) <span class="text-rose-500">*</span></label>
+                                <div class="flex flex-col sm:flex-row items-center gap-4 p-4 border-2 border-dashed border-slate-300 rounded-2xl bg-slate-50/70 hover:border-medical-500 transition-colors">
+                                    <!-- Preview Circle -->
+                                    <div class="relative w-24 h-24 rounded-2xl overflow-hidden bg-slate-200 border border-slate-300 flex-shrink-0 flex items-center justify-center shadow-inner">
+                                        <img id="photo-preview" src="" alt="Preview" class="w-full h-full object-cover hidden">
+                                        <i id="photo-placeholder-icon" data-lucide="camera" class="w-8 h-8 text-slate-400"></i>
+                                    </div>
+                                    <div class="flex-1 text-center sm:text-left">
+                                        <p class="text-sm font-medium text-slate-800">Take a selfie or upload a clear photo</p>
+                                        <p class="text-xs text-slate-500 mt-0.5 mb-3">Helps the doctor identify you immediately when your code is called.</p>
+                                        <div class="flex flex-wrap justify-center sm:justify-start gap-2">
+                                            <label for="photo-input" class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition-all">
+                                                <i data-lucide="upload" class="w-3.5 h-3.5 text-medical-600"></i>
+                                                <span>Choose / Take Photo</span>
+                                            </label>
+                                            <input type="file" id="photo-input" accept="image/*" capture="user" class="hidden">
+                                            <button type="button" onclick="useSampleAvatar()" class="inline-flex items-center gap-1 px-3 py-2 bg-slate-200/70 hover:bg-slate-200 rounded-xl text-xs font-medium text-slate-600 transition-all">
+                                                Use Demo Photo
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Patient Name & Age -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div class="sm:col-span-2">
+                                    <label for="patient-name" class="block text-sm font-semibold text-slate-700 mb-1.5">Full Name <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="patient-name" required placeholder="e.g., Aarav Sharma" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 outline-none transition-all text-sm">
+                                </div>
+                                <div>
+                                    <label for="patient-age" class="block text-sm font-semibold text-slate-700 mb-1.5">Age <span class="text-rose-500">*</span></label>
+                                    <input type="number" id="patient-age" required min="1" max="120" placeholder="28" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 outline-none transition-all text-sm">
+                                </div>
+                            </div>
+
+                            <!-- Disease / Department Selection -->
+                            <div>
+                                <label for="patient-disease" class="block text-sm font-semibold text-slate-700 mb-1.5">Disease / Health Issue <span class="text-rose-500">*</span></label>
+                                <select id="patient-disease" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 outline-none transition-all text-sm bg-white">
+                                    <option value="" disabled selected>Select your condition or department...</option>
+                                    <option value="General Fever & Cold|General Medicine|Room 101">Fever, Cold, Cough & Viral Infection (Room 101)</option>
+                                    <option value="Dental Pain / Checkup|Dental Care|Room 102">Toothache, Cavity & Dental Checkup (Room 102)</option>
+                                    <option value="Eye Irritation / Vision|Ophthalmology|Room 103">Eye Pain, Redness or Vision Check (Room 103)</option>
+                                    <option value="Skin Rash / Allergy|Dermatology|Room 104">Skin Allergy, Rash or Acne (Room 104)</option>
+                                    <option value="Bone / Joint Pain|Orthopedics|Room 105">Joint Pain, Backache or Fracture (Room 105)</option>
+                                    <option value="Stomach / Digestion|Gastroenterology|Room 106">Stomach Pain, Acidity or Digestion (Room 106)</option>
+                                    <option value="Heart / Blood Pressure|Cardiology|Room 107">Chest Discomfort or Blood Pressure (Room 107)</option>
+                                </select>
+                            </div>
+
+                            <!-- Additional Symptoms Notes -->
+                            <div>
+                                <label for="patient-notes" class="block text-sm font-semibold text-slate-700 mb-1.5">Brief Symptoms (Optional)</label>
+                                <textarea id="patient-notes" rows="2" placeholder="Describe how long you've had these symptoms..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 outline-none transition-all text-sm"></textarea>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <button type="submit" class="w-full py-3.5 px-6 bg-medical-600 hover:bg-medical-700 text-white font-bold rounded-xl shadow-lg shadow-medical-600/25 transition-all flex items-center justify-center gap-2 text-base">
+                                <i data-lucide="ticket" class="w-5 h-5"></i>
+                                <span>Generate My Token Code</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Right Column: Live Digital Phone Pass -->
+                    <div class="lg:col-span-5">
+                        <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-xl border border-slate-800 relative overflow-hidden">
+                            <!-- Decorative background glow -->
+                            <div class="absolute -top-20 -right-20 w-48 h-48 bg-medical-500/20 rounded-full blur-2xl pointer-events-none"></div>
+
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-5">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Your Digital Phone Pass</span>
+                                </div>
+                                <span id="pass-status-pill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">No Active Pass</span>
+                            </div>
+
+                            <!-- Empty State for Digital Pass -->
+                            <div id="pass-empty-state" class="py-10 text-center">
+                                <div class="w-16 h-16 rounded-2xl bg-slate-800/80 mx-auto flex items-center justify-center mb-4 text-slate-400">
+                                    <i data-lucide="smartphone" class="w-8 h-8"></i>
+                                </div>
+                                <h3 class="font-semibold text-slate-200">No Token Generated Yet</h3>
+                                <p class="text-xs text-slate-400 mt-1.5 max-w-xs mx-auto">Fill out the form to get your unique code. Keep this screen open on your phone.</p>
+                            </div>
+
+                            <!-- Active Token Pass Card -->
+                            <div id="pass-active-state" class="hidden space-y-5">
+                                <!-- Alert Banner when it's the patient's turn! -->
+                                <div id="your-turn-banner" class="hidden bg-emerald-500 text-slate-950 p-4 rounded-2xl font-bold text-center animate-bounce shadow-lg">
+                                    <p class="text-sm uppercase tracking-wider">It's Your Turn Now!</p>
+                                    <p class="text-xs font-semibold mt-0.5">Please proceed to <span id="turn-room-text" class="underline">Room 101</span> immediately.</p>
+                                </div>
+
+                                <!-- Code Box -->
+                                <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 text-center relative">
+                                    <p class="text-xs font-semibold uppercase tracking-widest text-medical-400">Your Token Code</p>
+                                    <div class="flex items-center justify-center gap-3 my-2">
+                                        <span id="pass-code" class="text-5xl font-black tracking-wider text-white">MQ-101</span>
+                                        <button onclick="copyTokenCode()" title="Copy Code" class="p-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors">
+                                            <i data-lucide="copy" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                    <p class="text-xs text-slate-400">Show this code on your phone at the doctor's door</p>
+                                </div>
+
+                                <!-- Patient Identity Summary -->
+                                <div class="flex items-center gap-4 bg-slate-800/50 p-3.5 rounded-2xl border border-slate-800">
+                                    <img id="pass-photo" src="" alt="Patient" class="w-16 h-16 rounded-xl object-cover border-2 border-medical-500 bg-slate-700">
+                                    <div class="min-w-0 flex-1">
+                                        <h4 id="pass-name" class="font-bold text-white truncate">Patient Name</h4>
+                                        <p id="pass-disease" class="text-xs text-medical-400 font-medium truncate">Condition</p>
+                                        <p id="pass-room" class="text-xs text-slate-400 mt-1 flex items-center gap-1">
+                                            <i data-lucide="map-pin" class="w-3 h-3"></i>
+                                            <span>Room 101</span>
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <!-- Queue Position Info -->
+                                <div class="grid grid-cols-2 gap-3 text-center">
+                                    <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-800">
+                                        <span class="block text-xs text-slate-400">People Ahead</span>
+                                        <span id="pass-ahead" class="text-xl font-bold text-white mt-0.5">0</span>
+                                    </div>
+                                    <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-800">
+                                        <span class="block text-xs text-slate-400">Est. Wait Time</span>
+                                        <span id="pass-wait" class="text-xl font-bold text-medical-400 mt-0.5">~5 mins</span>
+                                    </div>
+                                </div>
+
+                                <button onclick="switchTab('display')" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2">
+                                    <i data-lucide="monitor" class="w-4 h-4 text-medical-400"></i>
+                                    <span>Watch Live Waiting Room Screen</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 2: LIVE WAITING ROOM DISPLAY SCREEN   -->
+        <!-- ========================================== -->
+        <section id="view-display" class="view-section hidden">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-rose-500 animate-ping"></span>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Live Clinic Call Screen</h1>
+                    </div>
+                    <p class="text-sm text-slate-600 mt-1">When your token code appears in the <strong class="text-emerald-700">"Now Serving"</strong> panel, please enter the assigned room.</p>
+                </div>
+                <div class="bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm text-right">
+                    <span class="text-xs text-slate-400 block">Current Time</span>
+                    <span id="live-clock" class="font-bold text-slate-800 text-sm">12:00 PM</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- NOW SERVING (Big Spotlight Card) -->
+                <div class="lg:col-span-7 bg-gradient-to-br from-slate-900 via-slate-900 to-medical-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-800 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-6">
+                            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold uppercase tracking-wider">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Now Calling to Doctor
+                            </span>
+                            <span id="serving-room-badge" class="px-4 py-1.5 rounded-xl bg-white/10 text-white font-bold text-sm">
+                                Room 101
+                            </span>
+                        </div>
+
+                        <!-- Active Patient Display -->
+                        <div id="serving-active-box" class="hidden">
+                            <div class="flex flex-col sm:flex-row items-center gap-6 bg-white/5 border border-white/10 p-6 rounded-2xl">
+                                <img id="serving-photo" src="" alt="Current Patient" class="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-cover border-4 border-emerald-400 shadow-lg bg-slate-800">
+                                <div class="text-center sm:text-left flex-1">
+                                    <p class="text-xs uppercase tracking-widest text-emerald-400 font-bold">Token Code</p>
+                                    <h2 id="serving-code" class="text-5xl sm:text-6xl font-black tracking-tight text-white my-1">MQ-101</h2>
+                                    <p id="serving-name" class="text-xl font-bold text-slate-200 mt-2">Patient Name</p>
+                                    <p id="serving-dept" class="text-sm text-slate-400 mt-0.5">General Medicine • Room 101</p>
+                                </div>
+                            </div>
+                            <div class="mt-6 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4 flex items-center gap-3 text-emerald-200 text-sm">
+                                <i data-lucide="bell-ring" class="w-5 h-5 text-emerald-400 flex-shrink-0"></i>
+                                <span>Patient holding code <strong id="serving-code-inline" class="text-white">MQ-101</strong> on their phone, please proceed to the doctor's cabin now.</span>
+                            </div>
+                        </div>
+
+                        <!-- Idle State when no one is currently in cabin -->
+                        <div id="serving-empty-box" class="py-12 text-center bg-white/5 rounded-2xl border border-white/10">
+                            <i data-lucide="coffee" class="w-12 h-12 text-slate-400 mx-auto mb-3"></i>
+                            <h3 class="text-xl font-bold text-slate-200">Doctor Cabin Ready</h3>
+                            <p class="text-sm text-slate-400 mt-1">Waiting for the doctor to call the next token code.</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-white/10 flex justify-between items-center text-xs text-slate-400">
+                        <span>Please keep your phone brightness up at the door</span>
+                        <span>Auto-updated live</span>
+                    </div>
+                </div>
+
+                <!-- UPCOMING QUEUE LIST -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="users" class="w-5 h-5 text-medical-600"></i>
+                            <span>Up Next in Queue</span>
+                        </h3>
+                        <span id="waiting-count-label" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">0 Waiting</span>
+                    </div>
+
+                    <div id="public-queue-list" class="space-y-3 flex-1 overflow-y-auto max-h-[420px] pr-1">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 3: DOCTOR / RECEPTIONIST CONTROL DESK -->
+        <!-- ========================================== -->
+        <section id="view-doctor" class="view-section hidden">
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-amber-100 text-amber-700 rounded-xl">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-amber-900">Doctor & Clinic Staff Dashboard</h3>
+                        <p class="text-xs text-amber-700">Click <strong>"Call Next Patient"</strong> to display the next code on the waiting screen and notify the patient's phone.</p>
+                    </div>
+                </div>
+                <div class="flex gap-2 w-full sm:w-auto">
+                    <button onclick="callNextPatient()" class="flex-1 sm:flex-initial px-5 py-2.5 bg-medical-600 hover:bg-medical-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+                        <i data-lucide="megaphone" class="w-4 h-4"></i>
+                        <span>Call Next Patient</span>
+                    </button>
+                    <button onclick="resetDemoData()" class="px-3.5 py-2.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-semibold rounded-xl text-xs transition-all" title="Reset Demo Queue">
+                        Reset Demo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Doctor View Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Current Patient Medical Details -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                    <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center justify-between">
+                        <span>Currently Consulting</span>
+                        <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">In Cabin</span>
+                    </h3>
+
+                    <div id="doc-current-empty" class="py-12 text-center border-2 border-dashed border-slate-200 rounded-2xl">
+                        <p class="text-sm font-medium text-slate-500">No patient currently in consultation.</p>
+                        <button onclick="callNextPatient()" class="mt-3 px-4 py-2 bg-medical-50 text-medical-700 font-semibold rounded-xl text-xs hover:bg-medical-100 transition-colors">
+                            + Call First Waiting Patient
+                        </button>
+                    </div>
+
+                    <div id="doc-current-card" class="hidden space-y-4">
+                        <div class="flex items-center gap-4">
+                            <img id="doc-cur-photo" src="" alt="Patient" class="w-20 h-20 rounded-2xl object-cover border border-slate-200 bg-slate-100">
+                            <div>
+                                <span id="doc-cur-code" class="inline-block px-2.5 py-0.5 bg-slate-900 text-white font-bold text-xs rounded-lg mb-1">MQ-101</span>
+                                <h4 id="doc-cur-name" class="text-lg font-bold text-slate-900">Name</h4>
+                                <p id="doc-cur-age" class="text-xs text-slate-500">Age: 28 yrs</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+                            <div>
+                                <span class="text-xs font-semibold text-slate-400 uppercase">Reported Disease / Condition</span>
+                                <p id="doc-cur-disease" class="text-sm font-bold text-slate-800">Fever & Cold</p>
+                            </div>
+                            <div>
+                                <span class="text-xs font-semibold text-slate-400 uppercase">Patient Notes</span>
+                                <p id="doc-cur-notes" class="text-sm text-slate-600 italic">"No extra notes provided."</p>
+                            </div>
+                        </div>
+
+                        <button onclick="completeCurrentConsultation()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2 shadow-sm">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            <span>Mark Consultation Done</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Waiting Patients Table / Cards -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-slate-900">Registered Patients Queue</h3>
+                        <span id="doc-queue-total" class="text-xs font-semibold text-slate-500">0 Patients</span>
+                    </div>
+
+                    <div id="doc-queue-list" class="space-y-3">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-500">
+            <p>© 2026 MediQueue Smart Hospital System. Ready for GitHub Pages deployment.</p>
+            <p>All patient photos & codes are processed securely in your browser session.</p>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // ==========================================
+        // STATE MANAGEMENT & INITIAL SEED DATA
+        // ==========================================
+        const STORAGE_KEY = 'mediqueue_state_v1';
+
+        // Built-in SVG data URIs for sample avatars so zero external image requests can fail
+        const SAMPLE_AVATARS = [
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%230d9488'/%3E%3Ccircle cx='100' cy='75' r='38' fill='%23ffffff'/%3E%3Cpath d='M35 190c0-38 29-62 65-62s65 24 65 62' fill='%23ffffff'/%3E%3C/svg%3E",
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%232563eb'/%3E%3Ccircle cx='100' cy='75' r='38' fill='%23ffffff'/%3E%3Cpath d='M35 190c0-38 29-62 65-62s65 24 65 62' fill='%23ffffff'/%3E%3C/svg%3E",
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%237c3aed'/%3E%3Ccircle cx='100' cy='75' r='38' fill='%23ffffff'/%3E%3Cpath d='M35 190c0-38 29-62 65-62s65 24 65 62' fill='%23ffffff'/%3E%3C/svg%3E"
+        ];
+
+        let state = {
+            nextNumber: 103,
+            activeUserCode: null, // Tracks the token generated on this specific user's phone
+            nowServing: {
+                code: 'MQ-100',
+                name: 'Rohan Verma',
+                age: 34,
+                disease: 'General Fever & Cold',
+                department: 'General Medicine',
+                room: 'Room 101',
+                notes: 'High fever since yesterday evening.',
+                photo: SAMPLE_AVATARS[0],
+                timestamp: '10:15 AM'
+            },
+            queue: [
+                {
+                    code: 'MQ-101',
+                    name: 'Priya Patel',
+                    age: 26,
+                    disease: 'Dental Pain / Checkup',
+                    department: 'Dental Care',
+                    room: 'Room 102',
+                    notes: 'Sensitivity in lower right molar.',
+                    photo: SAMPLE_AVATARS[1],
+                    timestamp: '10:22 AM'
+                },
+                {
+                    code: 'MQ-102',
+                    name: 'Ananya Das',
+                    age: 41,
+                    disease: 'Eye Irritation / Vision',
+                    department: 'Ophthalmology',
+                    room: 'Room 103',
+                    notes: 'Watery eyes after screen work.',
+                    photo: SAMPLE_AVATARS[2],
+                    timestamp: '10:30 AM'
+                }
+            ]
+        };
+
+        let uploadedPhotoData = '';
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            lucide.createIcons();
+            updateClock();
+            setInterval(updateClock, 1000);
+            renderAll();
+        });
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    state = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.warn('Could not load saved state:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                // If localStorage quota exceeded due to large image, compress/fallback gracefully
+                console.warn('Storage full, keeping in memory for active session.');
+            }
+        }
+
+        // ==========================================
+        // NAVIGATION & UI TABS
+        // ==========================================
+        function switchTab(tabName) {
+            // Hide all sections
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            // Show target section
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            // Reset tab styles
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-medical-700', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+
+            // Highlight active tab
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-white', 'text-medical-700', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-600');
+
+            renderAll();
+        }
+
+        // ==========================================
+        // PHOTO UPLOAD & COMPRESSION HANDLING
+        // ==========================================
+        document.getElementById('photo-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                // Resize image via canvas so it stays lightweight and crisp
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 300;
+                    let w = img.width;
+                    let h = img.height;
+
+                    if (w > h) {
+                        if (w > maxDim) { h *= maxDim / w; w = maxDim; }
+                    } else {
+                        if (h > maxDim) { w *= maxDim / h; h = maxDim; }
+                    }
+
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    uploadedPhotoData = canvas.toDataURL('image/jpeg', 0.8);
+                    showPhotoPreview(uploadedPhotoData);
+                    showToast('Photo uploaded successfully!', 'success');
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function useSampleAvatar() {
+            const randomAvatar = SAMPLE_AVATARS[Math.floor(Math.random() * SAMPLE_AVATARS.length)];
+            uploadedPhotoData = randomAvatar;
+            showPhotoPreview(uploadedPhotoData);
+            showToast('Demo patient photo selected.', 'info');
+        }
+
+        function showPhotoPreview(src) {
+            const previewImg = document.getElementById('photo-preview');
+            const placeholderIcon = document.getElementById('photo-placeholder-icon');
+            previewImg.src = src;
+            previewImg.classList.remove('hidden');
+            placeholderIcon.classList.add('hidden');
+        }
+
+        // ==========================================
+        // PATIENT REGISTRATION FORM SUBMIT
+        // ==========================================
+        document.getElementById('patient-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('patient-name').value.trim();
+            const age = document.getElementById('patient-age').value.trim();
+            const diseaseRaw = document.getElementById('patient-disease').value;
+            const notes = document.getElementById('patient-notes').value.trim();
+
+            if (!uploadedPhotoData) {
+                showToast('Please upload your photo or click "Use Demo Photo" first.', 'error');
+                return;
+            }
+
+            if (!name || !age || !diseaseRaw) {
+                showToast('Please fill in all required fields.', 'error');
+                return;
+            }
+
+            const [disease, department, room] = diseaseRaw.split('|');
+            const tokenCode = `MQ-${state.nextNumber++}`;
+            const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const newPatient = {
+                code: tokenCode,
+                name,
+                age,
+                disease,
+                department,
+                room,
+                notes: notes || 'No additional notes.',
+                photo: uploadedPhotoData,
+                timestamp: nowTime
+            };
+
+            state.queue.push(newPatient);
+            state.activeUserCode = tokenCode;
+            saveState();
+
+            // Reset form inputs
+            document.getElementById('patient-form').reset();
+            uploadedPhotoData = '';
+            document.getElementById('photo-preview').classList.add('hidden');
+            document.getElementById('photo-placeholder-icon').classList.remove('hidden');
+
+            renderAll();
+            showToast(`Token ${tokenCode} generated! Keep this page open on your phone.`, 'success');
+        });
+
+        // ==========================================
+        // DOCTOR / CLINIC CONTROLS
+        // ==========================================
+        function callNextPatient() {
+            if (state.queue.length === 0) {
+                showToast('No patients waiting in the queue right now.', 'info');
+                return;
+            }
+
+            const nextPatient = state.queue.shift();
+            state.nowServing = nextPatient;
+            saveState();
+            renderAll();
+
+            // Play a pleasant soft chime using Web Audio API (no external audio URLs)
+            playNotificationChime();
+            showToast(`Now calling ${nextPatient.code} (${nextPatient.name}) to ${nextPatient.room}`, 'success');
+        }
+
+        function completeCurrentConsultation() {
+            if (!state.nowServing) return;
+            const finishedCode = state.nowServing.code;
+            state.nowServing = null;
+            saveState();
+            renderAll();
+            showToast(`Consultation completed for ${finishedCode}.`, 'info');
+        }
+
+        function callSpecificPatient(code) {
+            const idx = state.queue.findIndex(p => p.code === code);
+            if (idx === -1) return;
+            const [selected] = state.queue.splice(idx, 1);
+            state.nowServing = selected;
+            saveState();
+            renderAll();
+            playNotificationChime();
+            showToast(`Called ${selected.code} to ${selected.room}`, 'success');
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem(STORAGE_KEY);
+            location.reload();
+        }
+
+        // ==========================================
+        // RENDERING ALL UI VIEWS
+        // ==========================================
+        function renderAll() {
+            // Update Navbar Queue Count
+            document.getElementById('nav-queue-badge').textContent = state.queue.length;
+
+            renderPatientDigitalPass();
+            renderPublicDisplayScreen();
+            renderDoctorDashboard();
+            lucide.createIcons();
+        }
+
+        function renderPatientDigitalPass() {
+            const emptyState = document.getElementById('pass-empty-state');
+            const activeState = document.getElementById('pass-active-state');
+            const statusPill = document.getElementById('pass-status-pill');
+            const turnBanner = document.getElementById('your-turn-banner');
+
+            if (!state.activeUserCode) {
+                emptyState.classList.remove('hidden');
+                activeState.classList.add('hidden');
+                return;
+            }
+
+            // Check if user's code is currently being served
+            const isBeingServed = state.nowServing && state.nowServing.code === state.activeUserCode;
+            const queueIndex = state.queue.findIndex(p => p.code === state.activeUserCode);
+
+            let patientObj = isBeingServed ? state.nowServing : (queueIndex !== -1 ? state.queue[queueIndex] : null);
+
+            if (!patientObj) {
+                // Consultation already finished
+                emptyState.classList.remove('hidden');
+                activeState.classList.add('hidden');
+                statusPill.textContent = 'Visit Completed';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            activeState.classList.remove('hidden');
+
+            document.getElementById('pass-code').textContent = patientObj.code;
+            document.getElementById('pass-photo').src = patientObj.photo;
+            document.getElementById('pass-name').textContent = `${patientObj.name} (${patientObj.age}y)`;
+            document.getElementById('pass-disease').textContent = patientObj.disease;
+            document.getElementById('pass-room').innerHTML = `<i data-lucide="map-pin" class="w-3 h-3"></i> <span>${patientObj.room} • ${patientObj.department}</span>`;
+
+            if (isBeingServed) {
+                statusPill.textContent = 'CALLED NOW!';
+                statusPill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500 text-slate-950 animate-pulse';
+                turnBanner.classList.remove('hidden');
+                document.getElementById('turn-room-text').textContent = patientObj.room;
+                document.getElementById('pass-ahead').textContent = '0';
+                document.getElementById('pass-wait').textContent = 'GO NOW';
+            } else {
+                statusPill.textContent = 'Waiting in Queue';
+                statusPill.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-medical-500/20 text-medical-300 border border-medical-500/30';
+                turnBanner.classList.add('hidden');
+                const aheadCount = queueIndex + (state.nowServing ? 1 : 0);
+                document.getElementById('pass-ahead').textContent = aheadCount;
+                document.getElementById('pass-wait').textContent = `~${aheadCount * 7} mins`;
+            }
+        }
+
+        function renderPublicDisplayScreen() {
+            const servingActive = document.getElementById('serving-active-box');
+            const servingEmpty = document.getElementById('serving-empty-box');
+            const roomBadge = document.getElementById('serving-room-badge');
+
+            if (state.nowServing) {
+                servingActive.classList.remove('hidden');
+                servingEmpty.classList.add('hidden');
+                roomBadge.textContent = state.nowServing.room;
+                document.getElementById('serving-photo').src = state.nowServing.photo;
+                document.getElementById('serving-code').textContent = state.nowServing.code;
+                document.getElementById('serving-code-inline').textContent = state.nowServing.code;
+                document.getElementById('serving-name').textContent = state.nowServing.name;
+                document.getElementById('serving-dept').textContent = `${state.nowServing.department} • ${state.nowServing.room}`;
+            } else {
+                servingActive.classList.add('hidden');
+                servingEmpty.classList.remove('hidden');
+                roomBadge.textContent = 'Standby';
+            }
+
+            // Render Upcoming Queue List
+            const listContainer = document.getElementById('public-queue-list');
+            document.getElementById('waiting-count-label').textContent = `${state.queue.length} Waiting`;
+
+            if (state.queue.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-10 text-slate-400">
+                        <p class="text-sm font-medium">No patients waiting in line.</p>
+                        <p class="text-xs mt-1">Register on the "Get Token" tab to join.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = state.queue.map((patient, index) => {
+                const isMe = patient.code === state.activeUserCode;
+                return `
+                    <div class="flex items-center justify-between p-3.5 rounded-2xl border ${isMe ? 'bg-medical-50/80 border-medical-400 ring-1 ring-medical-400' : 'bg-slate-50 border-slate-200/80'}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-6 text-center text-xs font-bold text-slate-400">#${index + 1}</span>
+                            <img src="${patient.photo}" alt="${patient.name}" class="w-11 h-11 rounded-xl object-cover bg-slate-200 border border-slate-300 flex-shrink-0">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-extrabold text-slate-900 text-sm">${patient.code}</span>
+                                    ${isMe ? '<span class="text-[10px] font-bold uppercase bg-medical-600 text-white px-2 py-0.5 rounded-full">You</span>' : ''}
+                                </div>
+                                <p class="text-xs font-medium text-slate-700 truncate">${patient.name}</p>
+                                <p class="text-[11px] text-slate-500 truncate">${patient.room}</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-500 bg-white px-2.5 py-1 rounded-lg border border-slate-200 flex-shrink-0">
+                            ~${(index + 1) * 7}m
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderDoctorDashboard() {
+            const emptyBox = document.getElementById('doc-current-empty');
+            const curCard = document.getElementById('doc-current-card');
+
+            if (state.nowServing) {
+                emptyBox.classList.add('hidden');
+                curCard.classList.remove('hidden');
+                document.getElementById('doc-cur-photo').src = state.nowServing.photo;
+                document.getElementById('doc-cur-code').textContent = `${state.nowServing.code} • ${state.nowServing.room}`;
+                document.getElementById('doc-cur-name').textContent = state.nowServing.name;
+                document.getElementById('doc-cur-age').textContent = `Age: ${state.nowServing.age} yrs • Checked in at ${state.nowServing.timestamp}`;
+                document.getElementById('doc-cur-disease').textContent = state.nowServing.disease;
+                document.getElementById('doc-cur-notes').textContent = `"${state.nowServing.notes}"`;
+            } else {
+                emptyBox.classList.remove('hidden');
+                curCard.classList.add('hidden');
+            }
+
+            // Render Doctor's Queue List
+            const docList = document.getElementById('doc-queue-list');
+            document.getElementById('doc-queue-total').textContent = `${state.queue.length} Waiting`;
+
+            if (state.queue.length === 0) {
+                docList.innerHTML = `<div class="py-10 text-center text-sm text-slate-400">The waiting room is currently empty.</div>`;
+                return;
+            }
+
+            docList.innerHTML = state.queue.map(patient => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div class="flex items-center gap-3.5">
+                        <img src="${patient.photo}" alt="${patient.name}" class="w-14 h-14 rounded-xl object-cover border border-slate-300 bg-white">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 bg-medical-600 text-white font-bold text-xs rounded-md">${patient.code}</span>
+                                <h4 class="font-bold text-slate-900 text-sm">${patient.name} <span class="font-normal text-slate-500">(${patient.age}y)</span></h4>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-700 mt-1">${patient.disease} <span class="text-slate-400">• ${patient.room}</span></p>
+                            <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">${patient.notes}</p>
+                        </div>
+                    </div>
+                    <button onclick="callSpecificPatient('${patient.code}')" class="px-3.5 py-2 bg-white hover:bg-medical-600 hover:text-white text-medical-700 border border-medical-300 font-semibold rounded-xl text-xs transition-all flex-shrink-0">
+                        Call Now
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // UTILITIES (CLIPBOARD, CLOCK, TOAST, SOUND)
+        // ==========================================
+        function copyTokenCode() {
+            const codeText = document.getElementById('pass-code').textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = codeText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Copied token code ${codeText} to clipboard!`, 'success');
+        }
+
+        function updateClock() {
+            const clockEl = document.getElementById('live-clock');
+            if (clockEl) {
+                clockEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-800',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border-l-4 text-sm font-medium transition-all transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function playNotificationChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15); // A5
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.5);
+            } catch (e) {
+                // Ignore if audio context blocked before user interaction
+            }
+        }
+    </script>
+</body>
+</html>
